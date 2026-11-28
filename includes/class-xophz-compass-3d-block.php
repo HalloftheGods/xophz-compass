@@ -38,10 +38,10 @@ class Xophz_Compass_3D_Block {
 		$plugin_dir_url = plugin_dir_url( dirname( __FILE__ ) );
 		$version        = defined( 'XOPHZ_COMPASS_VERSION' ) ? XOPHZ_COMPASS_VERSION : '1.0.0';
 
-		// Enqueue Three.js from unpkg CDN
+		// Enqueue self-hosted Three.js (GDPR: zero external CDN requests)
 		wp_register_script(
 			'three-js',
-			'https://unpkg.com/three@0.160.0/build/three.min.js',
+			plugins_url( 'public/vendor/three.min.js', dirname( __FILE__ ) ),
 			array(),
 			'0.160.0',
 			true

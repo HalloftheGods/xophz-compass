@@ -2,17 +2,43 @@
 <html lang="en">
 
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script
-    async
-    src="https://www.googletagmanager.com/gtag/js?id=G-YHY2WZFMDM"
-  ></script>
+  <!-- Google Consent Mode v2 default-denied; GA4 loads only after opt-in consent -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-
-    gtag('config', 'G-YHY2WZFMDM');
+    gtag('consent', 'default', {
+      analytics_storage: 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      wait_for_update: 500
+    });
+    (function () {
+      function hasAnalyticsConsent() {
+        if (navigator.globalPrivacyControl === true) return false;
+        var match = document.cookie.match(/(?:^|;\s*)(?:xophz_consent|youmeos_consent)=([^;]+)/);
+        if (!match) return false;
+        try {
+          var prefs = JSON.parse(decodeURIComponent(match[1]));
+          return Boolean(prefs && prefs.decided && prefs.analytics);
+        } catch (e) { return false; }
+      }
+      window.__xophzLoadAnalytics = function (id) {
+        if (!hasAnalyticsConsent() || window.__xophzGaLoaded) return;
+        window.__xophzGaLoaded = true;
+        gtag('consent', 'update', { analytics_storage: 'granted' });
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+        document.head.appendChild(s);
+        gtag('js', new Date());
+        gtag('config', id, { anonymize_ip: true });
+      };
+      window.__xophzLoadAnalytics('G-YHY2WZFMDM');
+      window.addEventListener('xophz:consent-updated', function () {
+        window.__xophzLoadAnalytics('G-YHY2WZFMDM');
+      });
+    })();
   </script>
   <meta charset="utf-8">
   <meta
@@ -26,19 +52,6 @@
   <meta
     name="viewport"
     content="width=device-width,initial-scale=1.0,viewport-fit=cover"
-  >
-  <link
-    rel="preconnect"
-    href="https://fonts.googleapis.com"
-  >
-  <link
-    rel="preconnect"
-    href="https://fonts.gstatic.com"
-    crossorigin
-  >
-  <link
-    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&family=Cairo:wght@200..1000&family=Noto+Color+Emoji&family=Rajdhani:wght@300;400;500;600;700&display=swap"
-    rel="stylesheet"
   >
   <link
     rel="icon"
@@ -308,7 +321,7 @@
       }
     }
   </style>
-  <script type="module" crossorigin src="./js/index-BX47Wfn3.js"></script>
+  <script type="module" crossorigin src="./js/index-rz_GKKG3.js"></script>
   <link rel="modulepreload" crossorigin href="./js/vendor-core-Vv0wNbK4.js">
   <link rel="modulepreload" crossorigin href="./js/vendor-1rLsuPxu.js">
   <link rel="modulepreload" crossorigin href="./js/vendor-query-CAa60n4e.js">
@@ -316,7 +329,7 @@
   <link rel="modulepreload" crossorigin href="./js/vendor-echarts-CbCJycYD.js">
   <link rel="stylesheet" crossorigin href="./css/vendor-BcLIA_rZ.css">
   <link rel="stylesheet" crossorigin href="./css/vendor-vuetify-CpINwZKy.css">
-  <link rel="stylesheet" crossorigin href="./css/index-D_WIW5lE.css">
+  <link rel="stylesheet" crossorigin href="./css/index-Dlh0mF-J.css">
 </head>
 
 <body>
