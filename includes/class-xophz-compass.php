@@ -173,6 +173,7 @@ class Xophz_Compass {
 		}
 
 		require_once $plugin_dir . 'includes/class-xophz-compass-3d-block.php';
+		require_once $plugin_dir . 'includes/core/class-compass-consent.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-integrations.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-plugins-manager-rest.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-catalog-shortcode.php';
@@ -371,6 +372,7 @@ class Xophz_Compass {
 
 		$plugin_public = new Xophz_Compass_Public( $this->get_plugin_name(), $this->get_version() );
 
+		$this->loader->add_action( 'wp_head', 'Xophz_Compass_Consent', 'echo_consent_mode_defaults', 1 );
 		$this->loader->add_action( 'wp_head', $plugin_public, 'setPostViews' );
 		$this->loader->add_action( 'wp_head', $plugin_public, 'inject_aeo_json_ld' );
 		$this->loader->add_action( 'template_redirect', $plugin_public, 'serve_llms_txt' );
