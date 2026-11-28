@@ -51,6 +51,12 @@ class Xophz_Compass_Stripe_API {
 				),
 			)
 		) );
+
+		register_rest_route( 'xophz/v1', '/stripe/billing-portal', array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => array( $this, 'create_billing_portal_session' ),
+			'permission_callback' => 'is_user_logged_in',
+		) );
 	}
 
 	/**
@@ -159,6 +165,7 @@ class Xophz_Compass_Stripe_API {
 			);
 		}
 
+		$extra_note = '';
 		if ( $is_white_glove ) {
 			$session_args['phone_number_collection'] = array(
 				'enabled' => 'true'
@@ -174,12 +181,15 @@ class Xophz_Compass_Stripe_API {
 					'optional' => 'false'
 				)
 			);
-			$session_args['custom_text'] = array(
-				'submit' => array(
-					'message' => 'Our systems engineering team will directly contact you via phone and email to coordinate your white glove setup.'
-				)
-			);
+			$extra_note = 'Our systems engineering team will directly contact you via phone and email to coordinate your white glove setup.';
 		}
+
+		$session_args = Xophz_Compass_Stripe_Compliance::apply_to_nested_body( $session_args, array(
+			'mode'              => $mode,
+			'amount'            => $price,
+			'interval'          => 'month',
+			'extra_submit_note' => $extra_note,
+		) );
 
 		$response = wp_remote_post( 'https://api.stripe.com/v1/checkout/sessions', array(
 			'headers' => array(
@@ -205,5 +215,24 @@ class Xophz_Compass_Stripe_API {
 			'url'     => $body['url'],
 			'is_mock' => false
 		) );
+	}
+
+	/**
+	 * Open a Stripe Customer Billing Portal session for online subscription cancellation.
+	 *
+	 * @param WP_REST_Request $request
+	 * @return WP_Error|WP_REST_Response
+	 */
+	public function create_billing_portal_session( $request ) {
+		$user_id = get_current_user_id();
+		if ( $user_id <= 0 ) {
+			return new WP_Error( 'unauthorized', 'Authentication required.', array( 'status' => 401 ) );
+		}
+
+		$customer_id = Xophz_Compass_Stripe_Compliance::resolve_customer_id( $user_id );
+		$return_url  = esc_url_raw( (string) ( $request->get_param( 'return_url' ) ?: home_url( '/#/pricing' ) ) );
+		$portal      = Xophz_Compass_Stripe_Compliance::create_billing_portal_session( (string) $this->get_secret_key(), $customer_id, $return_url );
+
+		return is_wp_error( $portal ) ? $portal : rest_ensure_response( $portal );
 	}
 }

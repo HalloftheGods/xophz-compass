@@ -282,6 +282,12 @@ class Xophz_Compass_Modules_API {
 			);
 		}
 
+		$payload = Xophz_Compass_Stripe_Compliance::apply_to_nested_body( $payload, array(
+			'mode'     => $mode,
+			'amount'   => $price,
+			'interval' => 'month',
+		) );
+
 		// Make request to Stripe API
 		$response = wp_remote_post( 'https://api.stripe.com/v1/checkout/sessions', array(
 			'headers' => array(
