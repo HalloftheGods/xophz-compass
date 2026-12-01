@@ -219,22 +219,6 @@ class Xophz_Compass_Connectors {
 		) );
 
 		// ---------------------------------------------------------
-		// Google Gemini AI Configuration
-		// ---------------------------------------------------------
-		$registry->register( 'google_gemini_api_key', array(
-			'name'           => __( 'Google Gemini AI', 'xophz-compass' ),
-			'description'    => __( 'API Key for Google Gemini text and content generation models.', 'xophz-compass' ),
-			'type'           => 'ai',
-			'authentication' => array(
-				'method'          => 'api_key',
-				'credentials_url' => 'https://aistudio.google.com/app/apikey',
-				'setting_name'    => 'connectors_ai_google_api_key',
-				'constant_name'   => 'GEMINI_API_KEY',
-				'env_var_name'    => 'GEMINI_API_KEY',
-			),
-		) );
-
-		// ---------------------------------------------------------
 		// Stripe Configuration
 		// ---------------------------------------------------------
 		$registry->register( 'stripe_secret_key', array(

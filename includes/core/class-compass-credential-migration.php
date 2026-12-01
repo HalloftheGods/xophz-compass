@@ -33,7 +33,7 @@ class Xophz_Compass_Credential_Migration {
 	 * Discord and Google OAuth: Event Horizon read these option names before #5954.
 	 */
 	const LEGACY_OPTIONS = array(
-		'google_gemini_api_key'      => array( 'ai_google_api_key', 'compass_gemini_api_key', 'xophz_gemini_api_key', 'gemini_api_key' ),
+		'google'                     => array( 'ai_google_api_key', 'compass_gemini_api_key', 'xophz_gemini_api_key', 'gemini_api_key' ),
 		'anthropic'                  => array( 'compass_anthropic_api_key' ),
 		'stripe_secret_key'          => array( 'xophz_compass_stripe_secret_key', 'stripe_secret_key' ),
 		'discord_client_id'          => array( 'discord_client_id' ),

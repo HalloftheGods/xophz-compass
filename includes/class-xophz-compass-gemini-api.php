@@ -45,8 +45,8 @@ class Xophz_Compass_Gemini_API {
 	}
 
 	/**
-	 * Retrieve the API key for Gemini through the core resolver (`google`, then
-	 * `google_gemini_api_key`, each by its declared env, constant and option names).
+	 * Retrieve the API key for Gemini through the core resolver (the official
+	 * `google` connector, by its declared env, constant and option names).
 	 *
 	 * @return string API key or empty string if not found.
 	 */

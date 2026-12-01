@@ -14,22 +14,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Xophz_Compass_HTTP {
 
 	/**
-	 * The Gemini API key: the core `google` AI connector first (GOOGLE_API_KEY, then its option),
-	 * then the COMPASS `google_gemini_api_key` connector, which declares GEMINI_API_KEY and shares
-	 * the same option. Retired option names are moved into that option by
+	 * The Gemini API key, from the official core `google` AI connector only (GOOGLE_API_KEY env or
+	 * constant, then its `connectors_ai_google_api_key` option). COMPASS declares no Gemini
+	 * connector of its own. Retired option names are moved into that option by
 	 * Xophz_Compass_Credential_Migration and are not read here.
 	 *
 	 * @return string|null Null when no connector holds a key.
 	 */
 	public static function get_gemini_api_key(): ?string {
-		foreach ( array( 'google', 'google_gemini_api_key' ) as $connector_id ) {
-			$key = Xophz_Compass_Connector_Key::get( $connector_id );
-			if ( '' !== $key ) {
-				return $key;
-			}
-		}
+		$key = Xophz_Compass_Connector_Key::get( 'google' );
 
-		return null;
+		return '' === $key ? null : $key;
 	}
 
 	/**
