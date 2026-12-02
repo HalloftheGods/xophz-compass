@@ -324,6 +324,12 @@ class Xophz_Compass {
     $plugin_aurora = new Xophz_Compass_Aurora_API();
     $this->loader->add_action( 'rest_api_init', $plugin_aurora, 'register_routes' );
 
+    // Publish Compass abilities (read + write) to the native Abilities API so the MCP Adapter can serve them
+    require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-xophz-compass-mcp-bridge.php';
+    $plugin_mcp = new Xophz_Compass_MCP_Bridge();
+    $this->loader->add_action( 'wp_abilities_api_categories_init', $plugin_mcp, 'register_category' );
+    $this->loader->add_action( 'wp_abilities_api_init', $plugin_mcp, 'register_abilities' );
+
     // Register Stripe API wrapper
     require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-xophz-compass-stripe-api.php';
     $stripe_api = new Xophz_Compass_Stripe_API();
@@ -897,12 +903,55 @@ class Xophz_Compass {
 	}
 
 	/**
-	 * Get all active COMPASS companion plugins.
+	 * Resolve the icon URL for a Compass plugin using the same precedence as the admin app sheet.
+	 *
+	 * @param string $plugin_folder Plugin directory slug (e.g. 'xophz-compass-bazaar' or 'xophz-compass').
+	 * @param string $text_domain   Optional plugin text domain; defaults to $plugin_folder.
+	 * @return string Relative or remote icon URL.
+	 */
+	public static function resolve_plugin_icon( $plugin_folder, $text_domain = '' ) {
+		$folder = trim( (string) $plugin_folder, "/\\ \t\n\r\0\x0B" );
+		if ( '' === $folder ) {
+			return '';
+		}
+
+		$domain        = '' !== $text_domain ? (string) $text_domain : $folder;
+		$plugin_dir    = wp_make_link_relative( plugins_url( $folder ) );
+		$compass_root  = dirname( __DIR__ );
+		$compass_file  = $compass_root . '/xophz-compass.php';
+		$icon_path     = WP_PLUGIN_DIR . '/' . $folder . '/icon.svg';
+		$icon_png_path = WP_PLUGIN_DIR . '/' . $folder . '/icon.png';
+		$bundled_png   = $compass_root . '/assets/' . $domain . '.png';
+		$bundled_svg   = $compass_root . '/assets/' . $domain . '.svg';
+
+		if ( file_exists( $icon_path ) ) {
+			$icon_version = filemtime( $icon_path );
+			return "{$plugin_dir}/icon.svg?v={$icon_version}";
+		}
+		if ( file_exists( $icon_png_path ) ) {
+			$icon_version = filemtime( $icon_png_path );
+			return "{$plugin_dir}/icon.png?v={$icon_version}";
+		}
+		if ( file_exists( $bundled_png ) ) {
+			return wp_make_link_relative( plugins_url( 'assets/' . $domain . '.png', $compass_file ) );
+		}
+		if ( file_exists( $bundled_svg ) ) {
+			return wp_make_link_relative( plugins_url( 'assets/' . $domain . '.svg', $compass_file ) );
+		}
+
+		$owner = ( strpos( $domain, 'super-nerd-bros' ) !== false || strpos( $domain, 'nook-phone' ) !== false )
+			? 'SuperNerdBros'
+			: 'HalloftheGods';
+		return "https://raw.githubusercontent.com/{$owner}/{$domain}/main/icon.svg";
+	}
+
+	/**
+	 * Get active Compass plugins.
 	 *
 	 * Uses $submenu['xophz-compass'] if available (backend),
 	 * or resolves active plugins from get_option('active_plugins') and active_sitewide_plugins (frontend).
 	 *
-	 * @return array Array of active plugins with slug, title, and url.
+	 * @return array Array of active plugins with slug, textDomain, title, description, icon, and url.
 	 */
 	public static function get_active_compass_plugins() {
 		$plugins = array();
@@ -934,10 +983,18 @@ class Xophz_Compass {
 					$slug = sanitize_key( wp_strip_all_tags( $title ) );
 				}
 
+				$folder = 'xophz-compass-' . $slug;
+				$description = class_exists( 'Xophz_Compass_Branding' )
+					? Xophz_Compass_Branding::get_plugin_description( $slug, '' )
+					: '';
+
 				$plugins[] = array(
-					'slug'  => $slug,
-					'title' => wp_strip_all_tags( $title ),
-					'url'   => $url,
+					'slug'        => $slug,
+					'textDomain'  => $folder,
+					'title'       => wp_strip_all_tags( $title ),
+					'description' => $description,
+					'icon'        => self::resolve_plugin_icon( $folder ),
+					'url'         => $url,
 				);
 			}
 
@@ -973,11 +1030,26 @@ class Xophz_Compass {
 			$slug      = str_replace( 'xophz-compass-', '', $folder );
 			$full_file = WP_PLUGIN_DIR . '/' . $plugin_file;
 
-			$name = '';
+			$name        = '';
+			$description = '';
+			$text_domain = $folder;
 			if ( file_exists( $full_file ) ) {
-				$data = get_file_data( $full_file, array( 'name' => 'Plugin Name' ) );
+				$data = get_file_data(
+					$full_file,
+					array(
+						'name'        => 'Plugin Name',
+						'description' => 'Description',
+						'text_domain' => 'Text Domain',
+					)
+				);
 				if ( ! empty( $data['name'] ) ) {
 					$name = trim( str_replace( 'Xophz', '', $data['name'] ) );
+				}
+				if ( ! empty( $data['description'] ) ) {
+					$description = trim( $data['description'] );
+				}
+				if ( ! empty( $data['text_domain'] ) ) {
+					$text_domain = trim( $data['text_domain'] );
 				}
 			}
 			if ( empty( $name ) ) {
@@ -985,16 +1057,20 @@ class Xophz_Compass {
 			}
 
 			if ( class_exists( 'Xophz_Compass_Branding' ) ) {
-				$name = Xophz_Compass_Branding::get_plugin_name( $slug, $name );
+				$name        = Xophz_Compass_Branding::get_plugin_name( $slug, $name );
+				$description = Xophz_Compass_Branding::get_plugin_description( $slug, $description );
 			}
 
 			$route_slug = isset( $route_map[ $slug ] ) ? $route_map[ $slug ] : $slug;
 			$url        = admin_url( 'admin.php?page=xophz-compass#/' . $route_slug );
 
 			$plugins[] = array(
-				'slug'  => $slug,
-				'title' => $name,
-				'url'   => $url,
+				'slug'        => $slug,
+				'textDomain'  => $text_domain,
+				'title'       => $name,
+				'description' => $description,
+				'icon'        => self::resolve_plugin_icon( $folder, $text_domain ),
+				'url'         => $url,
 			);
 		}
 

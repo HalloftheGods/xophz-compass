@@ -355,7 +355,7 @@ class Xophz_Compass_Aurora_Abilities {
 	 *
 	 * @return array<string, array<string, mixed>> Keyed by canonical ability ID.
 	 */
-	public static function get_all(): array {
+	public static function get_all( bool $include_native = true ): array {
 		$raw = self::get_core_abilities();
 
 		if ( class_exists( 'Xophz_Compass_Aurora_REST_Bridge' ) ) {
@@ -367,7 +367,7 @@ class Xophz_Compass_Aurora_Abilities {
 			$raw = array_merge( $raw, $filtered );
 		}
 
-		if ( function_exists( 'wp_get_abilities' ) ) {
+		if ( $include_native && function_exists( 'wp_get_abilities' ) ) {
 			$wp_abilities = wp_get_abilities();
 			if ( is_array( $wp_abilities ) ) {
 				foreach ( $wp_abilities as $wp_id => $wp_ab ) {
@@ -435,6 +435,10 @@ class Xophz_Compass_Aurora_Abilities {
 		if ( is_object( $wp_ab ) ) {
 			$id   = method_exists( $wp_ab, 'get_name' ) ? (string) $wp_ab->get_name() : ( is_string( $wp_id ) ? $wp_id : '' );
 			$meta = method_exists( $wp_ab, 'get_meta' ) ? (array) $wp_ab->get_meta() : array();
+			if ( ! empty( $meta['compass_bridge'] ) ) {
+				// Mirror published by the MCP bridge; the Compass original is already listed.
+				return array();
+			}
 			$ann  = isset( $meta['annotations'] ) && is_array( $meta['annotations'] ) ? $meta['annotations'] : array();
 			$ro   = array_key_exists( 'readonly', $ann ) ? (bool) $ann['readonly'] : false;
 
@@ -451,6 +455,9 @@ class Xophz_Compass_Aurora_Abilities {
 		}
 
 		if ( is_array( $wp_ab ) ) {
+			if ( ! empty( $wp_ab['meta']['compass_bridge'] ) ) {
+				return array();
+			}
 			$wp_ab['_wp_native'] = true;
 			if ( empty( $wp_ab['id'] ) && is_string( $wp_id ) ) {
 				$wp_ab['id'] = $wp_id;

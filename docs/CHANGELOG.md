@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026-12-01]
+
+### Added
+- MCP Access: `Xophz_Compass_MCP_Bridge` mirrors every executable Compass ability (core, REST bridge, `compass_abilities_registry`) into the native WordPress Abilities API under the `compass` category, so the MCP Adapter serves them to AI clients. Read and write abilities are both exposed; writes carry `destructive` annotations and keep the same permission checks as North. Hide any ability from the MCP Access screen, or in code with the `compass_mcp_expose_ability` filter.
+
 ## [2026-11-22]
 
 ### Added
