@@ -23,6 +23,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Xophz_Compass_Auth_API {
 
+	private const LOGIN_IP_MAX_ATTEMPTS      = 20;
+	private const LOGIN_ACCOUNT_MAX_ATTEMPTS = 5;
+	private const LOGIN_WINDOW_SECS          = 900;
+
 	/**
 	 * Guard against duplicate hook registration.
 	 *
@@ -562,6 +566,145 @@ class Xophz_Compass_Auth_API {
 	}
 
 	/**
+	 * Resolve the client IP address for rate-limit bucketing.
+	 */
+	public static function resolve_client_ip(): string {
+		$cf_ip = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? trim( (string) $_SERVER['HTTP_CF_CONNECTING_IP'] ) : '';
+		if ( '' !== $cf_ip && false !== filter_var( $cf_ip, FILTER_VALIDATE_IP ) ) {
+			return $cf_ip;
+		}
+
+		$remote_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) $_SERVER['REMOTE_ADDR'] ) : '';
+		if ( '' !== $remote_ip && false !== filter_var( $remote_ip, FILTER_VALIDATE_IP ) ) {
+			return $remote_ip;
+		}
+
+		return 'unknown';
+	}
+
+	/**
+	 * Compute deterministic transient keys for IP and IP+username buckets.
+	 *
+	 * @return array{ip_key: string, acct_key: string}
+	 */
+	private static function rate_bucket_keys( string $username, string $client_ip ): array {
+		$normalized_user = strtolower( trim( $username ) );
+
+		return array(
+			'ip_key'   => 'compass_login_rl_ip_' . md5( $client_ip ),
+			'acct_key' => '' !== $normalized_user ? 'compass_login_rl_acct_' . md5( $client_ip . '|' . $normalized_user ) : '',
+		);
+	}
+
+	/**
+	 * Read a rate-limit transient bucket, resetting expired entries.
+	 *
+	 * @return array{count: int, expires_at: int}
+	 */
+	private static function read_rate_bucket( string $key, int $now ): array {
+		$bucket = get_transient( $key );
+		if ( ! is_array( $bucket ) || empty( $bucket['expires_at'] ) || (int) $bucket['expires_at'] <= $now ) {
+			return array(
+				'count'      => 0,
+				'expires_at' => 0,
+			);
+		}
+
+		return array(
+			'count'      => (int) ( $bucket['count'] ?? 0 ),
+			'expires_at' => (int) $bucket['expires_at'],
+		);
+	}
+
+	/**
+	 * Increment a rate-limit transient bucket while preserving its window expiry.
+	 */
+	private static function increment_rate_bucket( string $key, int $now ): void {
+		$bucket     = self::read_rate_bucket( $key, $now );
+		$expires_at = $bucket['expires_at'] > $now ? $bucket['expires_at'] : ( $now + self::LOGIN_WINDOW_SECS );
+		$ttl        = max( 1, $expires_at - $now );
+
+		set_transient(
+			$key,
+			array(
+				'count'      => $bucket['count'] + 1,
+				'expires_at' => $expires_at,
+			),
+			$ttl
+		);
+	}
+
+	/**
+	 * Check whether the current IP or IP+username bucket has exceeded login rate limits.
+	 *
+	 * @return true|WP_Error
+	 */
+	public static function check_login_rate_limit( string $username, ?string $ip = null, ?int $now = null ) {
+		$client_ip = null !== $ip ? $ip : self::resolve_client_ip();
+		$ts        = null !== $now ? $now : time();
+
+		if ( function_exists( 'apply_filters' ) && apply_filters( 'compass_auth_bypass_rate_limit', false, $client_ip, $username ) ) {
+			return true;
+		}
+
+		$keys      = self::rate_bucket_keys( $username, $client_ip );
+		$ip_bucket = self::read_rate_bucket( $keys['ip_key'], $ts );
+
+		if ( $ip_bucket['count'] >= self::LOGIN_IP_MAX_ATTEMPTS ) {
+			return new WP_Error(
+				'compass_login_rate_limited',
+				'Too many login attempts. Please wait and try again.',
+				array(
+					'status'      => 429,
+					'retry_after' => max( 1, $ip_bucket['expires_at'] - $ts ),
+				)
+			);
+		}
+
+		if ( '' !== $keys['acct_key'] ) {
+			$acct_bucket = self::read_rate_bucket( $keys['acct_key'], $ts );
+			if ( $acct_bucket['count'] >= self::LOGIN_ACCOUNT_MAX_ATTEMPTS ) {
+				return new WP_Error(
+					'compass_login_rate_limited',
+					'Too many login attempts. Please wait and try again.',
+					array(
+						'status'      => 429,
+						'retry_after' => max( 1, $acct_bucket['expires_at'] - $ts ),
+					)
+				);
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Record a failed login attempt against both IP and IP+username buckets.
+	 */
+	public static function record_failed_login_attempt( string $username, ?string $ip = null, ?int $now = null ): void {
+		$client_ip = null !== $ip ? $ip : self::resolve_client_ip();
+		$ts        = null !== $now ? $now : time();
+		$keys      = self::rate_bucket_keys( $username, $client_ip );
+
+		self::increment_rate_bucket( $keys['ip_key'], $ts );
+		if ( '' !== $keys['acct_key'] ) {
+			self::increment_rate_bucket( $keys['acct_key'], $ts );
+		}
+	}
+
+	/**
+	 * Clear only the IP+username bucket on successful authentication.
+	 */
+	public static function clear_login_rate_limit( string $username, ?string $ip = null ): void {
+		$client_ip = null !== $ip ? $ip : self::resolve_client_ip();
+		$keys      = self::rate_bucket_keys( $username, $client_ip );
+
+		if ( '' !== $keys['acct_key'] ) {
+			delete_transient( $keys['acct_key'] );
+		}
+	}
+
+	/**
 	 * Handle POST /xophz-compass/v1/login.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -573,8 +716,23 @@ class Xophz_Compass_Auth_API {
 		$password = isset( $params['password'] ) ? (string) $params['password'] : (string) $request->get_param( 'password' );
 		$remember = ! empty( $params['remember'] ) || ! empty( $request->get_param( 'remember' ) );
 
+		$rate_check = self::check_login_rate_limit( $username );
+		if ( is_wp_error( $rate_check ) ) {
+			$rate_data   = $rate_check->get_error_data();
+			$retry_after = is_array( $rate_data ) && isset( $rate_data['retry_after'] ) ? (int) $rate_data['retry_after'] : self::LOGIN_WINDOW_SECS;
+			$response    = new WP_REST_Response( array(
+				'success'     => false,
+				'error'       => $rate_check->get_error_message(),
+				'code'        => $rate_check->get_error_code(),
+				'retry_after' => $retry_after,
+			), 429 );
+			$response->header( 'Retry-After', (string) $retry_after );
+			return $response;
+		}
+
 		$auth_result = self::authenticate_credentials( $username, $password );
 		if ( is_wp_error( $auth_result ) ) {
+			self::record_failed_login_attempt( $username );
 			$error_data = $auth_result->get_error_data();
 			$status     = is_array( $error_data ) && isset( $error_data['status'] ) ? (int) $error_data['status'] : 401;
 
@@ -585,6 +743,7 @@ class Xophz_Compass_Auth_API {
 			), $status );
 		}
 
+		self::clear_login_rate_limit( $username );
 		$session = self::establish_session( $auth_result, $remember );
 		$user    = $session['user'];
 		$roles   = (array) $user->roles;
