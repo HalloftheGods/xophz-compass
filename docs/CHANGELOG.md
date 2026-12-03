@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026-12-02]
+
+### Added
+- WP Admin Frame Bridge (#7940): Added `Xophz_Compass_Admin::output_wp_admin_frame_bridge()` in `admin/class-xophz-compass-admin.php` emitting the `compass:wp-admin-frame` same-origin `postMessage` handshake (`ready`, `navigating`, `ping`, `history`, `reload`) for embedded `wp-admin-frame` iframes.
+- Server-Verified License API (#7941): Added `Xophz_Compass_License_API` (`includes/class-xophz-compass-license-api.php`) exposing authenticated `GET /xophz-compass/v1/license/status` and rate-limited `POST /xophz-compass/v1/license/verify` with tier/status allowlists, key masking, and HMAC payload signing; updated `Xophz_Compass_Admin::getCurrentUser()` to emit signed/masked server payloads.
+
 ## [2026-12-01]
 
 ### Added

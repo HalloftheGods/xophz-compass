@@ -1224,23 +1224,30 @@ HTML . "\n";
 
   public function getCurrentUser(){
     $user = wp_get_current_user();
-    $user_id = $user->ID;
+    $user_id = (int) $user->ID;
 
-    // Fetch license info from user meta (likely set by w4.youmeos.com checkout)
-    $tier = get_user_meta($user_id, '_youmeos_tier', true) ?: 'unverified';
-    $license_key = get_user_meta($user_id, '_youmeos_license_key', true) ?: '';
-    $status = get_user_meta($user_id, '_youmeos_license_status', true) ?: (empty($license_key) ? 'none' : 'active');
+    if ( class_exists( 'Xophz_Compass_License_API' ) ) {
+      $license_payload = Xophz_Compass_License_API::get_user_license_payload( $user_id );
+    } else {
+      $tier        = get_user_meta( $user_id, '_youmeos_tier', true ) ?: 'unverified';
+      $license_key = get_user_meta( $user_id, '_youmeos_license_key', true ) ?: '';
+      $status      = get_user_meta( $user_id, '_youmeos_license_status', true ) ?: ( empty( $license_key ) ? 'none' : 'active' );
+      $license_payload = array(
+        'key'         => $license_key,
+        'tier'        => $tier,
+        'status'      => $status,
+        'verified'    => false,
+        'verified_at' => 0,
+        'signature'   => '',
+      );
+    }
 
     $currentUser = [
-      'avatar' => get_avatar_url($user_id, 250),
-      'caps'   => $user->caps,
-      'data'   => $user->data,
+      'avatar'  => get_avatar_url( $user_id, 250 ),
+      'caps'    => $user->caps,
+      'data'    => $user->data,
       'roles'   => $user->roles,
-      'license' => [
-        'key' => $license_key,
-        'tier' => $tier,
-        'status' => $status
-      ]
+      'license' => $license_payload,
     ];
 
     $is_multisite = is_multisite();

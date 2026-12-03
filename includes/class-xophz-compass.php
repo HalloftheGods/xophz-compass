@@ -163,6 +163,7 @@ class Xophz_Compass {
 		require_once $plugin_dir . 'includes/class-xophz-compass-passport-api.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-passport-pin-api.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-auth-api.php';
+		require_once $plugin_dir . 'includes/class-xophz-compass-license-api.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-matrix-api.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-performance-api.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-twilio-api.php';
@@ -307,6 +308,10 @@ class Xophz_Compass {
     // Register Centralized Auth API
     $plugin_auth = new Xophz_Compass_Auth_API();
     $this->loader->add_action( 'rest_api_init', $plugin_auth, 'register_routes' );
+
+    // Register Server-Verified License API
+    $plugin_license = new Xophz_Compass_License_API();
+    $this->loader->add_action( 'rest_api_init', $plugin_license, 'register_routes' );
 
 		// Register Polls API
     $plugin_polls = new Xophz_Compass_Polls_API();
