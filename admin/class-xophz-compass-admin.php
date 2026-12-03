@@ -1136,6 +1136,82 @@ class Xophz_Compass_Admin {
     </script>
     <?php
   }
+
+  public static function get_wp_admin_frame_bridge_script(): string {
+    return <<<'HTML'
+<script id="compass-wp-admin-frame-bridge">
+(function () {
+  if (typeof window === "undefined" || !window.parent || window.parent === window) return;
+
+  var search = window.location.search || "";
+  var isCompassAdminFrame = window.name === "wp-admin-frame"
+    || search.indexOf("compass_iframe=wp-admin") !== -1
+    || search.indexOf("wp_admin_frame=1") !== -1;
+  if (!isCompassAdminFrame || window.__compassWpAdminBridgeInstalled) return;
+  window.__compassWpAdminBridgeInstalled = true;
+
+  var CHANNEL = "compass:wp-admin-frame";
+  var ORIGIN = window.location.origin;
+
+  function post(payload) {
+    window.parent.postMessage(payload, ORIGIN);
+  }
+
+  function sendReady() {
+    post({
+      channel: CHANNEL,
+      type: "ready",
+      url: window.location.href,
+      title: document.title || ""
+    });
+  }
+
+  if (document.readyState !== "loading") {
+    sendReady();
+  } else {
+    document.addEventListener("DOMContentLoaded", sendReady);
+  }
+  window.addEventListener("load", sendReady);
+
+  window.addEventListener("beforeunload", function () {
+    post({
+      channel: CHANNEL,
+      type: "navigating",
+      url: window.location.href
+    });
+  });
+
+  window.addEventListener("message", function (event) {
+    if (event.origin !== ORIGIN || event.source !== window.parent) return;
+    var data = event.data;
+    if (!data || data.channel !== CHANNEL) return;
+
+    if (data.type === "ping") {
+      sendReady();
+      return;
+    }
+
+    if (data.type === "history") {
+      if (data.direction === "back") {
+        window.history.back();
+      } else if (data.direction === "forward") {
+        window.history.forward();
+      }
+      return;
+    }
+
+    if (data.type === "reload") {
+      window.location.reload();
+    }
+  });
+})();
+</script>
+HTML . "\n";
+  }
+
+  public function output_wp_admin_frame_bridge(): void {
+    echo self::get_wp_admin_frame_bridge_script();
+  }
   public function change_footer(){
     $plugin = 'My Compass';
     $v = defined( 'XOPHZ_COMPASS_VERSION' ) ? XOPHZ_COMPASS_VERSION : ( $this->version ?: '26.11.20' );
