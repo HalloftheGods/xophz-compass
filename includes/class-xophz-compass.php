@@ -336,6 +336,29 @@ class Xophz_Compass {
     $this->loader->add_action( 'wp_abilities_api_categories_init', $plugin_mcp, 'register_category' );
     $this->loader->add_action( 'wp_abilities_api_init', $plugin_mcp, 'register_abilities' );
 
+    // Register OAuth 2.1 + PKCE + DCR gateway & admin API for native WordPress MCP
+    $mcp_dir = plugin_dir_path( dirname( __FILE__ ) ) . 'includes/mcp/';
+    require_once $mcp_dir . 'class-xophz-compass-mcp-oauth-clients.php';
+    require_once $mcp_dir . 'class-xophz-compass-mcp-oauth-store.php';
+    require_once $mcp_dir . 'class-xophz-compass-mcp-consent-view.php';
+    require_once $mcp_dir . 'class-xophz-compass-mcp-oauth.php';
+    require_once $mcp_dir . 'class-xophz-compass-mcp-guard.php';
+    require_once $mcp_dir . 'class-xophz-compass-mcp-admin-api.php';
+    $mcp_clients   = new Xophz_Compass_MCP_OAuth_Clients();
+    $mcp_store     = new Xophz_Compass_MCP_OAuth_Store();
+    $mcp_oauth     = new Xophz_Compass_MCP_OAuth( $mcp_clients, $mcp_store );
+    $mcp_guard     = new Xophz_Compass_MCP_Guard( $mcp_store );
+    $mcp_admin_api = new Xophz_Compass_MCP_Admin_API( $mcp_clients, $mcp_store );
+    $this->loader->add_action( 'parse_request', $mcp_oauth, 'handle_template_redirect', 0 );
+    $this->loader->add_action( 'rest_api_init', $mcp_oauth, 'register_rest_routes' );
+    $this->loader->add_action( 'rest_api_init', $mcp_admin_api, 'register_routes' );
+    $this->loader->add_filter( 'determine_current_user', $mcp_guard, 'filter_determine_current_user', 16 );
+    $this->loader->add_filter( 'rest_authentication_errors', $mcp_guard, 'filter_rest_authentication_errors', 99 );
+    $this->loader->add_filter( 'rest_post_dispatch', $mcp_guard, 'filter_rest_post_dispatch', 10, 3 );
+    $this->loader->add_filter( 'rest_allowed_cors_headers', $mcp_guard, 'filter_allowed_cors_headers' );
+    $this->loader->add_filter( 'rest_exposed_cors_headers', $mcp_guard, 'filter_exposed_cors_headers' );
+    $this->loader->add_filter( 'mcp_adapter_pre_tool_call', $mcp_guard, 'filter_pre_tool_call', 10, 4 );
+
     // Register Stripe API wrapper
     require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-xophz-compass-stripe-api.php';
     $stripe_api = new Xophz_Compass_Stripe_API();

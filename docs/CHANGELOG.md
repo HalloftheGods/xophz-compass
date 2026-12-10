@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026-12-10]
+
+### Added
+- Native WordPress MCP OAuth 2.1 Gateway (#7973): Added `Xophz_Compass_MCP_OAuth`, `Xophz_Compass_MCP_OAuth_Clients`, `Xophz_Compass_MCP_OAuth_Store`, `Xophz_Compass_MCP_Consent_View`, `Xophz_Compass_MCP_Guard`, and `Xophz_Compass_MCP_Admin_API` in `includes/mcp/` implementing RFC 9728 Protected Resource Metadata, RFC 8414 Authorization Server Metadata, RFC 7591 Dynamic Client Registration, PKCE S256 consent screen (`/compass-mcp-oauth/authorize`), single-use auth codes, SHA-256 hashed Bearer/refresh tokens with rotation and revocation (`/xophz-compass/v1/mcp/oauth/{register,token,revoke}`), `mcp_adapter_pre_tool_call` scope (`mcp:read`, `mcp:write`, `mcp:network`) and Read-Only Safe Mode enforcement, plus Admin REST endpoints (`/xophz-compass/v1/mcp/{status,settings,sessions/revoke}`).
+- Standalone Node + PHP unit tests for the MCP OAuth stack in `tests/mcp-oauth.test.mjs`.
+
 ## [2026-12-02]
 
 ### Added
