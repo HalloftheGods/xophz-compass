@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026-12-15]
+
+### Added
+- Preload Compass Plugins in Admin Bootstrap: Added `Xophz_Compass_Admin::get_compass_plugins_data()` and `Xophz_Compass_Admin::get_stored_plugin_order()` in `admin/class-xophz-compass-admin.php`, injecting `'plugins'` and `'pluginOrder'` into `window.xophzCompassSettings` during `enqueue_scripts()` so the Compass plugins bottom sheet renders immediately without an initial AJAX skeleton delay.
+
 ## [2026-12-10]
 
 ### Added

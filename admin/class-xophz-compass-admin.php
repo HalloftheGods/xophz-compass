@@ -223,6 +223,8 @@ class Xophz_Compass_Admin {
           'assetsUrl' => plugin_dir_url( dirname( __FILE__ ) ) . 'assets/',
           'texturesUrl' => plugin_dir_url( dirname( __FILE__ ) ) . 'assets/textures/planets/',
           'externalPlugins' => apply_filters( 'xophz_compass_registered_plugins', Xophz_Compass::get_registered_admin_plugins() ),
+          'plugins' => $this->get_compass_plugins_data(),
+          'pluginOrder' => $this->get_stored_plugin_order( $current_user->ID ),
           'pwaManifestUrl' => rest_url( 'xophz-compass/v1/admin-manifest' ),
           'pwaScannerManifestUrl' => rest_url( 'xophz-compass/v1/scanner-manifest' ),
           'pwaScannerStartUrl' => admin_url( 'admin.php?page=xophz-compass&app=scanner#/bazaar/quick-add' ),
@@ -967,7 +969,11 @@ class Xophz_Compass_Admin {
     return array_key_exists( $plugin_file, get_plugins() ) ? $plugin_file : null;
   }
 
-  public function getPluginsByXoph(){
+  public function get_compass_plugins_data(){
+    if ( ! function_exists( 'get_plugins' ) ) {
+      require_once ABSPATH . 'wp-admin/includes/plugin.php';
+    }
+
     $plugins = get_plugins();
     
     // Inject Magic Formula only as a fallback if the standalone plugin is not installed on disk
@@ -988,7 +994,12 @@ class Xophz_Compass_Admin {
       ];
     }
 
-    $vendor_prefix = Xophz_Compass_Branding::get_vendor_prefix();
+    $active_plugins = (array) get_option( 'active_plugins', array() );
+    if ( is_multisite() ) {
+      $active_plugins = array_merge( $active_plugins, array_keys( get_site_option( 'active_sitewide_plugins', array() ) ) );
+    }
+
+    $has_branding = class_exists( 'Xophz_Compass_Branding' );
 
     foreach($plugins as $p => $plugin){
       if(false === strpos($plugin['TextDomain'],'xophz-compass')){
@@ -1008,10 +1019,6 @@ class Xophz_Compass_Admin {
         $slug = 'compass'; // Main plugin
       }
 
-      $active_plugins = (array) get_option( 'active_plugins', array() );
-      if ( is_multisite() ) {
-        $active_plugins = array_merge( $active_plugins, array_keys( get_site_option( 'active_sitewide_plugins', array() ) ) );
-      }
       $is_standalone_installed = file_exists( WP_PLUGIN_DIR . '/' . $p );
       $plugins[$p]['isActivated'] = $is_standalone_installed ? in_array( $p, $active_plugins ) : true;
       $plugins[$p]['isInstalled'] = true;
@@ -1023,8 +1030,8 @@ class Xophz_Compass_Admin {
       
       // Use branding helper for customizable plugin names
       $default_name = trim(str_replace('Xophz', '', $plugin['Name']));
-      $plugins[$p]['Name'] = Xophz_Compass_Branding::get_plugin_name($slug, $default_name);
-      $plugins[$p]['Description'] = Xophz_Compass_Branding::get_plugin_description($slug, $plugin['Description']);
+      $plugins[$p]['Name'] = $has_branding ? Xophz_Compass_Branding::get_plugin_name($slug, $default_name) : $default_name;
+      $plugins[$p]['Description'] = $has_branding ? Xophz_Compass_Branding::get_plugin_description($slug, $plugin['Description']) : $plugin['Description'];
       
       $icon_path     = WP_PLUGIN_DIR . '/' . $plugin_folder . '/icon.svg';
       $icon_png_path = WP_PLUGIN_DIR . '/' . $plugin_folder . '/icon.png';
@@ -1067,7 +1074,11 @@ class Xophz_Compass_Admin {
       }
     }
 
-    $this->output_json($plugins);
+    return $plugins;
+  }
+
+  public function getPluginsByXoph(){
+    $this->output_json( $this->get_compass_plugins_data() );
   }
 
   public function output_json($json){
@@ -1419,15 +1430,17 @@ HTML . "\n";
    *
    * @since    1.0.0
    */
-  public function get_plugin_order() {
-    $user_id = get_current_user_id();
-    if (!$user_id) {
-      $this->output_json([]);
-      return;
+  public function get_stored_plugin_order( $user_id ) {
+    if ( ! $user_id ) {
+      return array();
     }
 
-    $order = get_user_meta($user_id, '_compass_plugin_order', true);
-    $this->output_json($order ?: []);
+    $order = get_user_meta( $user_id, '_compass_plugin_order', true );
+    return is_array( $order ) ? array_values( $order ) : array();
+  }
+
+  public function get_plugin_order() {
+    $this->output_json( $this->get_stored_plugin_order( get_current_user_id() ) );
   }
 
   private function isDevServer()
