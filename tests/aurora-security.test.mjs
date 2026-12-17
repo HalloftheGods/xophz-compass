@@ -107,3 +107,17 @@ test('merge_execute_overrides enforces schema allowlist, types, and immutable ke
   });
   assert.deepEqual(res.noProps, { safe: 1 });
 });
+
+test('get_persona_instructions embodies the Compass / True North navigator persona', () => {
+  const res = runPhp(`
+    $prompt = Xophz_Compass_Aurora_API::get_persona_instructions('North', 'Compass Test Site');
+    echo json_encode(array('prompt' => $prompt));
+  `);
+  assert.ok(res.prompt.includes('North'));
+  assert.ok(res.prompt.includes('Compass Test Site'));
+  assert.match(res.prompt, /compass/i);
+  assert.match(res.prompt, /True North/);
+  assert.ok(res.prompt.includes('navigate_route'));
+  assert.ok(res.prompt.includes('Never invent fake data'));
+  assert.ok(!res.prompt.includes('\u2014'));
+});

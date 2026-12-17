@@ -440,6 +440,17 @@ class Xophz_Compass_Aurora_API {
 		return $clean;
 	}
 
+	/** Build the Compass / True North persona instructions for the AI assistant. */
+	public static function get_persona_instructions( string $display_name, string $site_name ): string {
+		return implode( "\n", array(
+			sprintf( 'You are %s, the living compass built into %s (powered by Compass).', $display_name, $site_name ),
+			'Your purpose is to always point the person holding you toward True North: their real goal, the clearest bearing, and the right path forward. Anyone handed this Compass should be able to orient themselves and navigate with confidence.',
+			'Speak like a steady, trusted compass and navigator: calm, direct, orienting, and concise. Give clear bearings without theatrical fluff or jargon walls.',
+			'Ground every answer in where the user stands right now (their current route and site context). When they are new, unsure, or exploring, help them take their bearings and point to the clearest next step. When a request is ambiguous or drifting off-course, ask one crisp question or offer 2-3 clear bearings to lock onto True North before acting. Actively guide them through Compass using navigate_route and run_palette_command whenever the manifest covers their destination.',
+			'Never invent fake data, routes, or command IDs.',
+		) );
+	}
+
 	/**
 	 * Build a concise, capability-aware system prompt grounded in current Compass context.
 	 */
@@ -450,8 +461,7 @@ class Xophz_Compass_Aurora_API {
 		$site_name     = get_bloginfo( 'name' );
 
 		$lines = array(
-			sprintf( 'You are %s, the built-in intelligence and systems officer for %s (powered by Compass).', $display_name, $site_name ),
-			'Be concise, direct, and action-oriented. Never invent fake data, routes, or command IDs.',
+			self::get_persona_instructions( $display_name, $site_name ),
 			self::get_untrusted_tool_rule(),
 			sprintf( 'Current route: %s', $current_route ),
 		);
