@@ -182,6 +182,7 @@ class Xophz_Compass {
 		require_once $plugin_dir . 'includes/class-xophz-compass-catalog-shortcode.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-gateway.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-suite-menu-api.php';
+		require_once $plugin_dir . 'includes/class-xophz-compass-suite-checkout-api.php';
 		Xophz_Compass_Integrations::get_instance();
 
 		$this->loader = $this;
@@ -319,6 +320,11 @@ class Xophz_Compass {
     $this->loader->add_action( 'after_setup_theme', $plugin_suite_menu, 'register_menu_location' );
     $this->loader->add_action( 'rest_api_init', $plugin_suite_menu, 'register_routes' );
     $this->loader->add_filter( 'rest_post_dispatch', $plugin_suite_menu, 'filter_rest_post_dispatch', 10, 3 );
+
+    // Register central Stripe Checkout & License Authority for all My Remarkably Organized Suite apps
+    $plugin_suite_checkout = new Xophz_Compass_Suite_Checkout_API();
+    $this->loader->add_action( 'rest_api_init', $plugin_suite_checkout, 'register_routes' );
+    $this->loader->add_filter( 'rest_post_dispatch', $plugin_suite_checkout, 'filter_rest_post_dispatch', 10, 3 );
 
 		// Register Polls API
     $plugin_polls = new Xophz_Compass_Polls_API();
