@@ -181,6 +181,7 @@ class Xophz_Compass {
 		require_once $plugin_dir . 'includes/class-xophz-compass-plugins-manager-rest.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-catalog-shortcode.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-gateway.php';
+		require_once $plugin_dir . 'includes/class-xophz-compass-suite-menu-api.php';
 		Xophz_Compass_Integrations::get_instance();
 
 		$this->loader = $this;
@@ -312,6 +313,12 @@ class Xophz_Compass {
     // Register Server-Verified License API
     $plugin_license = new Xophz_Compass_License_API();
     $this->loader->add_action( 'rest_api_init', $plugin_license, 'register_routes' );
+
+    // Register public My Remarkably Organized Suite Menu REST API & WP nav menu location
+    $plugin_suite_menu = new Xophz_Compass_Suite_Menu_API();
+    $this->loader->add_action( 'after_setup_theme', $plugin_suite_menu, 'register_menu_location' );
+    $this->loader->add_action( 'rest_api_init', $plugin_suite_menu, 'register_routes' );
+    $this->loader->add_filter( 'rest_post_dispatch', $plugin_suite_menu, 'filter_rest_post_dispatch', 10, 3 );
 
 		// Register Polls API
     $plugin_polls = new Xophz_Compass_Polls_API();
