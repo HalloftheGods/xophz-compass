@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026-12-20]
+
+### Fixed
+- Deleted default forum boards no longer come back (#8070): `Xophz_Compass_Cafeteria_CPT::seed_default_boards()` ran on every `init` and re-inserted any missing default. It now seeds once per site (option `cafeteria_boards_seeded`, shared with `xophz-compass-bulletin-board`), and a site that already has boards is marked as seeded without inserting anything.
+
 ## [2026-12-15]
 
 ### Added

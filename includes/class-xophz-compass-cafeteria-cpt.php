@@ -21,6 +21,12 @@ class Xophz_Compass_Cafeteria_CPT {
 	const TAXONOMY  = 'cafeteria_board';
 
 	/**
+	 * Option set once the default boards have been seeded. Shared with the xophz-compass-bulletin-board plugin
+	 * so switching between the two never seeds twice.
+	 */
+	const SEEDED_OPTION = 'cafeteria_boards_seeded';
+
+	/**
 	 * Initialize hooks
 	 */
 	public static function init() {
@@ -139,6 +145,43 @@ class Xophz_Compass_Cafeteria_CPT {
 			return;
 		}
 
+		if ( get_option( self::SEEDED_OPTION ) ) {
+			return;
+		}
+
+		// A site that already has boards was seeded before the option existed: a missing default was deleted on purpose.
+		$has_boards = self::has_boards();
+		if ( null === $has_boards ) {
+			return;
+		}
+		if ( ! $has_boards ) {
+			self::insert_default_boards();
+			$has_boards = self::has_boards();
+		}
+		if ( $has_boards ) {
+			update_option( self::SEEDED_OPTION, '1' );
+		}
+	}
+
+	/**
+	 * Whether any board exists, or null when the lookup failed.
+	 *
+	 * @return bool|null
+	 */
+	private static function has_boards() {
+		$ids = get_terms( array(
+			'taxonomy'   => self::TAXONOMY,
+			'hide_empty' => false,
+			'number'     => 1,
+			'fields'     => 'ids',
+		) );
+		return is_wp_error( $ids ) ? null : ! empty( $ids );
+	}
+
+	/**
+	 * Insert the default boards.
+	 */
+	private static function insert_default_boards() {
 		// Ensure top-level parent term: 'noo' (Noosphere)
 		$parent_term = get_term_by( 'slug', 'noo', self::TAXONOMY );
 		if ( ! $parent_term ) {
