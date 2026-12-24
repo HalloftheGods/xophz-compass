@@ -219,8 +219,11 @@ class Xophz_Compass_Modules_API {
 	 */
 	public function create_stripe_checkout( $request ) {
 		$params = $request->get_json_params();
-		$price = isset( $params['price'] ) ? floatval( $params['price'] ) : 99.98;
-		$license = isset( $params['license'] ) ? sanitize_text_field( $params['license'] ) : 'Sovereign Ecosystem Engine';
+		$product = Xophz_Compass_Checkout_Catalog::resolve_request( $request );
+		if ( is_wp_error( $product ) ) {
+			return $product;
+		}
+		$price = $product['price'];
 		$success_url = isset( $params['success_url'] ) ? esc_url_raw( $params['success_url'] ) : home_url();
 		$cancel_url = isset( $params['cancel_url'] ) ? esc_url_raw( $params['cancel_url'] ) : home_url();
 
@@ -232,21 +235,10 @@ class Xophz_Compass_Modules_API {
 			return new WP_Error( 'no_stripe_key', 'Stripe secret key is not configured in Settings -> Connectors UI or STRIPE_SECRET_KEY.', array( 'status' => 400 ) );
 		}
 
-		$license_lower = strtolower( $license );
-		$is_subscription = ( strpos( $license_lower, 'monthly' ) !== false || strpos( $license_lower, 'engine' ) !== false || strpos( $license_lower, 'castle' ) !== false || strpos( $license_lower, 'sovereign' ) !== false || $price >= 90 );
-		$is_castle = ( strpos( $license_lower, 'castle' ) !== false || strpos( $license_lower, 'enterprise' ) !== false || $price >= 3000 );
-		$mode = $is_subscription ? 'subscription' : 'payment';
-
-		// Clean product title formatting for Stripe Checkout
-		$custom_product_name = sanitize_text_field( $request->get_param( 'product_name' ) );
-		if ( ! empty( $custom_product_name ) ) {
-			$product_name = $custom_product_name;
-		} else {
-			$product_name = 'My Compass';
-			if ( ! empty( $license ) ) {
-				$product_name .= ' (' . $license . ')';
-			}
-		}
+		$is_subscription = $product['recurring'];
+		$is_castle       = 0 === strpos( $product['license'], 'Castle in the Cloud' );
+		$mode            = $is_subscription ? 'subscription' : 'payment';
+		$product_name    = $product['product_name'];
 
 		$price_data = array(
 			'currency'     => 'usd',

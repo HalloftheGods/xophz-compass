@@ -25,11 +25,8 @@ class Xophz_Compass_Stripe_API {
 				'callback'            => array( $this, 'create_checkout_session' ),
 				'permission_callback' => '__return_true', // Allow public checkouts
 				'args'                => array(
-					'price' => array(
-						'required' => true,
-					),
 					'license' => array(
-						'required' => true,
+						'required' => false,
 						'type'     => 'string',
 					),
 					'success_url' => array(
@@ -94,24 +91,19 @@ class Xophz_Compass_Stripe_API {
 	 * @return WP_Error|WP_REST_Response
 	 */
 	public function create_checkout_session( $request ) {
-		$price = (float) $request->get_param( 'price' );
-		$license = sanitize_text_field( (string) $request->get_param( 'license' ) );
-		$product_name = sanitize_text_field( (string) $request->get_param( 'product_name' ) );
+		$product = Xophz_Compass_Checkout_Catalog::resolve_request( $request );
+		if ( is_wp_error( $product ) ) {
+			return $product;
+		}
+		$price = $product['price'];
+		$product_name = $product['product_name'];
 		$raw_success_url = (string) $request->get_param( 'success_url' );
 		$success_url = esc_url_raw( $raw_success_url );
 		if ( ! empty( $success_url ) && strpos( $success_url, '{CHECKOUT_SESSION_ID}' ) === false && strpos( $success_url, 'CHECKOUT_SESSION_ID' ) !== false ) {
 			$success_url = str_replace( 'CHECKOUT_SESSION_ID', '{CHECKOUT_SESSION_ID}', $success_url );
 		}
 		$cancel_url = esc_url_raw( (string) $request->get_param( 'cancel_url' ) );
-		$tier = sanitize_text_field( (string) $request->get_param( 'tier' ) );
-
-		if ( empty( $product_name ) ) {
-			if ( strpos( $license, 'Tesseract' ) === 0 || strpos( $license, 'YouMeOS' ) === 0 ) {
-				$product_name = $license;
-			} else {
-				$product_name = 'My Compass - ' . $license;
-			}
-		}
+		$tier = $product['tier'];
 
 		if ( empty( $success_url ) ) {
 			$success_url = home_url( '/callback/stripe?status=success' . ( ! empty( $tier ) ? '&tier=' . urlencode( $tier ) : '' ) . '&session_id={CHECKOUT_SESSION_ID}' );
@@ -127,9 +119,8 @@ class Xophz_Compass_Stripe_API {
 		}
 
 		$unit_amount = (int) round( $price * 100 );
-		$license_lower = strtolower( $product_name . ' ' . $license );
-		$is_white_glove = ( strpos( $license_lower, 'white glove' ) !== false || strpos( $license_lower, 'concierge' ) !== false );
-		$is_subscription = ( strpos( $license_lower, 'month' ) !== false || strpos( $license_lower, '/mo' ) !== false || strpos( $license_lower, 'subscription' ) !== false || strpos( $license_lower, 'engine' ) !== false || strpos( $license_lower, 'sovereign' ) !== false || $price >= 99 );
+		$is_white_glove = $product['setup_fee'] > 0;
+		$is_subscription = $product['recurring'];
 		$mode = $is_subscription ? 'subscription' : 'payment';
 
 		// Perform real Stripe checkout session creation

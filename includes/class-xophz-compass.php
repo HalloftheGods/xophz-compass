@@ -176,6 +176,7 @@ class Xophz_Compass {
 		require_once $plugin_dir . 'includes/class-xophz-compass-3d-block.php';
 		require_once $plugin_dir . 'includes/core/class-compass-consent.php';
 		require_once $plugin_dir . 'includes/core/class-compass-stripe-compliance.php';
+		require_once $plugin_dir . 'includes/core/class-compass-checkout-catalog.php';
 		require_once $plugin_dir . 'includes/core/class-compass-age-gate.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-integrations.php';
 		require_once $plugin_dir . 'includes/class-xophz-compass-plugins-manager-rest.php';

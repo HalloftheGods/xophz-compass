@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026-12-24]
+
+### Security
+- **Public Stripe checkout ignores visitor prices (#8136)**: `POST /xophz/v1/stripe/checkout` used the `price` in the request, so any plan could be bought for any amount. `Xophz_Compass_Checkout_Catalog` (`includes/core/class-compass-checkout-catalog.php`) now decides price, name, setup fee and renewal. Unknown products get a 400 `unknown_product`. Event Horizon and Phone use the same class.
+
+### Fixed
+- **Billing terms are no longer guessed from the title or price (#8136)**: DIY hosting under $99 now renews monthly instead of charging once. The $149.98 and $399.98 UI kits and the $97 Chemical X lifetime license are now one-time, as advertised, instead of monthly. Tests: `tests/checkout-catalog.test.mjs`.
+
 ## [2026-12-20]
 
 ### Fixed
