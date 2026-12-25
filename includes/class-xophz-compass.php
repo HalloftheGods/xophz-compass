@@ -740,14 +740,8 @@ class Xophz_Compass {
 		$from_local      = ! empty( $return_origin ) && ( strpos( $return_origin, 'localhost' ) !== false || strpos( $return_origin, '127.0.0.1' ) !== false );
 		$force_test_mode = $test_requested || $from_local;
 
-		$trial_days = 0;
-		if ( $mode === 'subscription' ) {
-			if ( isset( $query['trial_days'] ) ) {
-				$trial_days = intval( $query['trial_days'] );
-			} elseif ( isset( $pricing['trial_days'] ) ) {
-				$trial_days = intval( $pricing['trial_days'] );
-			}
-		}
+		// The trial comes from the module registry only: the query string is the visitor's to edit.
+		$trial_days = ( $mode === 'subscription' ) ? intval( $pricing['trial_days'] ?? 0 ) : 0;
 
 		$interval = ( $mode === 'subscription' )
 			? ( ( $pricing['billing'] ?? $billing ) === 'monthly' ? 'month' : 'year' )
