@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Security
 - **Public Stripe checkout ignores visitor prices (#8136)**: `POST /xophz/v1/stripe/checkout` used the `price` in the request, so any plan could be bought for any amount. `Xophz_Compass_Checkout_Catalog` (`includes/core/class-compass-checkout-catalog.php`) now decides price, name, setup fee and renewal. Unknown products get a 400 `unknown_product`. Event Horizon and Phone use the same class.
+- **`/buy/{module}` no longer decides Stripe test mode (#8148)**: the resolver and the tier picker page leave it to Bazaar, which allows it for administrators and local installs only.
 - **`/buy/{module}` ignores `trial_days` in the query string (#8137)**: `?trial_days=700` could give any module subscription a long free trial. `resolve_compass_buy_request()` now takes the trial only from the module registry. Tests: `tests/buy-billing-terms.test.mjs`.
 
 ### Fixed

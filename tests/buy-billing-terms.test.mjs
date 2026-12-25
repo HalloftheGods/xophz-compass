@@ -53,3 +53,9 @@ test('a lifetime purchase has no trial or interval', () => {
 test('the interval follows the plan, not the query', () => {
   assert.equal(resolve('card-vault/node-monthly', { interval: 'year' }).interval, 'month');
 });
+
+test('the resolver leaves Stripe test mode to Bazaar, which checks who is asking (#8148)', () => {
+  const plan = resolve('card-vault/team-annual', { test: '1', return_url: 'http://localhost:3000/' });
+  assert.equal('force_test' in plan, false);
+  assert.equal(plan.metadata.env, 'production');
+});

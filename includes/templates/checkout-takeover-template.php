@@ -60,7 +60,7 @@ $return_url = ! empty( $query['return_origin'] )
 	? esc_url( $query['return_origin'] )
 	: ( ! empty( $query['return_url'] ) ? esc_url( $query['return_url'] ) : 'https://xophz.com/compass' );
 
-$is_test = ! empty( $query['test'] ) || ! empty( $query['test_mode'] ) || ( strpos( $return_url, 'localhost' ) !== false || strpos( $return_url, '127.0.0.1' ) !== false );
+$is_test = class_exists( 'Xophz_Bazaar_Checkout_Service' ) && true === Xophz_Bazaar_Checkout_Service::resolve_test_mode( $query );
 $base_buy_url = home_url( '/buy/my-compass/' . sanitize_key( $raw_slug ) );
 ?>
 <!DOCTYPE html>

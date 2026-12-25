@@ -735,11 +735,6 @@ class Xophz_Compass {
 		$pricing = Xophz_Compass_Modules_API::get_plugin_pricing( $raw_slug, $tier, $billing );
 		$mode = ( $pricing['billing'] === 'lifetime' ) ? 'payment' : 'subscription';
 
-		$test_requested  = ! empty( $query['test'] ) || ! empty( $query['test_mode'] ) || ! empty( $query['sandbox'] );
-		$return_origin   = $query['return_origin'] ?? ( $query['return_url'] ?? '' );
-		$from_local      = ! empty( $return_origin ) && ( strpos( $return_origin, 'localhost' ) !== false || strpos( $return_origin, '127.0.0.1' ) !== false );
-		$force_test_mode = $test_requested || $from_local;
-
 		// The trial comes from the module registry only: the query string is the visitor's to edit.
 		$trial_days = ( $mode === 'subscription' ) ? intval( $pricing['trial_days'] ?? 0 ) : 0;
 
@@ -756,7 +751,7 @@ class Xophz_Compass {
 			'trial_days'  => $trial_days,
 			'interval'    => $interval,
 			'route'       => implode( '/', $segments ),
-			'env'         => $force_test_mode ? 'sandbox' : 'production',
+			'env'         => 'production', // Bazaar overwrites this for a permitted test checkout.
 		);
 
 		return array(
@@ -768,7 +763,6 @@ class Xophz_Compass {
 			'interval'     => $interval,
 			'trial_days'   => $trial_days,
 			'tier'         => $pricing['tier'],
-			'force_test'   => $force_test_mode,
 			'metadata'     => $metadata,
 		);
 	}
