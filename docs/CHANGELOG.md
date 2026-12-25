@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [2026-12-24]
 
 ### Security
+- **`/buy/{module}` sells only listed plans (#8149)**: an unknown `billing` fell back to $79 a year (or $169 for life) on any tier, and a field name such as `billing=sites` was read as the price. `Xophz_Compass_Modules_API::get_plugin_pricing()` now returns null for a tier and cycle the module does not sell, and the buyer gets a 404 `plan_not_sold`. The tier picker shows "Not offered" for these, for example the Card Vault Agency lifetime plan it listed at $169, and `GET /xophz/v1/modules` returns a null price. Tests: `tests/buy-billing-terms.test.mjs`.
 - **Public Stripe checkout ignores visitor prices (#8136)**: `POST /xophz/v1/stripe/checkout` used the `price` in the request, so any plan could be bought for any amount. `Xophz_Compass_Checkout_Catalog` (`includes/core/class-compass-checkout-catalog.php`) now decides price, name, setup fee and renewal. Unknown products get a 400 `unknown_product`. Event Horizon and Phone use the same class.
 - **`/buy/{module}` no longer decides Stripe test mode (#8148)**: the resolver and the tier picker page leave it to Bazaar, which allows it for administrators and local installs only.
 - **`/buy/{module}` ignores `trial_days` in the query string (#8137)**: `?trial_days=700` could give any module subscription a long free trial. `resolve_compass_buy_request()` now takes the trial only from the module registry. Tests: `tests/buy-billing-terms.test.mjs`.

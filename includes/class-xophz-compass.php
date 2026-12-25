@@ -646,7 +646,7 @@ class Xophz_Compass {
 	 * @param array|null $resolved
 	 * @param array      $segments Path segments (e.g. ['xophz-magic-hat'] or ['my-compass', 'xophz-magic-hat']).
 	 * @param array      $query    Query string params ($_GET).
-	 * @return array|null
+	 * @return array|WP_Error|null
 	 */
 	public function resolve_compass_buy_request( $resolved, $segments, $query = array() ) {
 		if ( ! empty( $resolved['handled'] ) ) {
@@ -733,6 +733,9 @@ class Xophz_Compass {
 		}
 
 		$pricing = Xophz_Compass_Modules_API::get_plugin_pricing( $raw_slug, $tier, $billing );
+		if ( null === $pricing ) {
+			return new WP_Error( 'plan_not_sold', 'This plan is not for sale. Go back and choose another tier or billing cycle.', array( 'status' => 404 ) );
+		}
 		$mode = ( $pricing['billing'] === 'lifetime' ) ? 'payment' : 'subscription';
 
 		// The trial comes from the module registry only: the query string is the visitor's to edit.

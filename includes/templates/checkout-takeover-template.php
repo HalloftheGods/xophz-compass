@@ -44,14 +44,19 @@ $b_pricing_lifetime = Xophz_Compass_Modules_API::get_plugin_pricing( $raw_slug, 
 $a_pricing_annual   = Xophz_Compass_Modules_API::get_plugin_pricing( $raw_slug, 'agency', 'annual' );
 $a_pricing_lifetime = Xophz_Compass_Modules_API::get_plugin_pricing( $raw_slug, 'agency', 'lifetime' );
 
-$p_annual   = $p_pricing_annual['price'];
-$p_lifetime = $p_pricing_lifetime['price'];
+$p_annual   = $p_pricing_annual['price'] ?? null;
+$p_lifetime = $p_pricing_lifetime['price'] ?? null;
 
-$b_annual   = $b_pricing_annual['price'];
-$b_lifetime = $b_pricing_lifetime['price'];
+$b_annual   = $b_pricing_annual['price'] ?? null;
+$b_lifetime = $b_pricing_lifetime['price'] ?? null;
 
-$a_annual   = $a_pricing_annual['price'];
-$a_lifetime = $a_pricing_lifetime['price'];
+$a_annual   = $a_pricing_annual['price'] ?? null;
+$a_lifetime = $a_pricing_lifetime['price'] ?? null;
+
+// A null price is a plan this module does not sell.
+$whole_dollars = static function ( $price ) {
+	return null === $price ? null : (int) $price;
+};
 
 $initial_billing     = ( ! empty( $query['billing'] ) && $query['billing'] === 'lifetime' ) ? 'lifetime' : 'annual';
 $is_initial_lifetime = ( $initial_billing === 'lifetime' );
@@ -528,15 +533,15 @@ $base_buy_url = home_url( '/buy/my-compass/' . sanitize_key( $raw_slug ) );
 
 		const pricing = {
 			annual: {
-				personal: <?php echo (int) $p_annual; ?>,
-				business: <?php echo (int) $b_annual; ?>,
-				agency:   <?php echo (int) $a_annual; ?>,
+				personal: <?php echo json_encode( $whole_dollars( $p_annual ) ); ?>,
+				business: <?php echo json_encode( $whole_dollars( $b_annual ) ); ?>,
+				agency:   <?php echo json_encode( $whole_dollars( $a_annual ) ); ?>,
 				period:   "/yr"
 			},
 			lifetime: {
-				personal: <?php echo (int) $p_lifetime; ?>,
-				business: <?php echo (int) $b_lifetime; ?>,
-				agency:   <?php echo (int) $a_lifetime; ?>,
+				personal: <?php echo json_encode( $whole_dollars( $p_lifetime ) ); ?>,
+				business: <?php echo json_encode( $whole_dollars( $b_lifetime ) ); ?>,
+				agency:   <?php echo json_encode( $whole_dollars( $a_lifetime ) ); ?>,
 				period:   " one-time",
 				original: {
 					personal: <?php echo (int) ( $p_pricing_lifetime['original_price'] ?? 535 ); ?>,
@@ -565,13 +570,15 @@ $base_buy_url = home_url( '/buy/my-compass/' . sanitize_key( $raw_slug ) );
 
 			const data = pricing[mode];
 			['personal', 'business', 'agency'].forEach(tier => {
-				document.getElementById(`price-${tier}`).textContent = '$' + data[tier];
-				document.getElementById(`period-${tier}`).textContent = data.period;
+				const isSold = data[tier] !== null;
+				document.getElementById(`price-${tier}`).textContent = isSold ? '$' + data[tier] : 'Not offered';
+				document.getElementById(`period-${tier}`).textContent = isSold ? data.period : '';
+				document.getElementById(`cta-${tier}`).style.visibility = isSold ? '' : 'hidden';
 
 				const offerTag  = document.getElementById(`offer-tag-${tier}`);
 				const origPrice = document.getElementById(`orig-price-${tier}`);
 
-				if (mode === 'lifetime' && data.original && data.original[tier]) {
+				if (isSold && mode === 'lifetime' && data.original && data.original[tier]) {
 					if (origPrice) {
 						origPrice.textContent = '$' + data.original[tier];
 						origPrice.classList.add('visible');
@@ -590,6 +597,8 @@ $base_buy_url = home_url( '/buy/my-compass/' . sanitize_key( $raw_slug ) );
 				document.getElementById(`cta-${tier}`).setAttribute('href', targetUrl);
 			});
 		}
+
+		setBilling(<?php echo json_encode( $initial_billing ); ?>);
 	</script>
 	<script><?php echo $smoke_js; ?></script>
 </body>

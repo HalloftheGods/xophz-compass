@@ -743,21 +743,46 @@ class Xophz_Compass_Modules_API {
 	}
 
 	/**
+	 * Whether a module sells a tier on a billing cycle.
+	 *
+	 * A module with its own price table sells only what the table lists. The others sell every
+	 * tier, yearly or for life.
+	 *
+	 * @param array|null $module
+	 * @param string     $tier
+	 * @param string     $billing
+	 * @return bool
+	 */
+	private static function is_plan_sold( $module, $tier, $billing ) {
+		if ( ! empty( $module['pricing'] ) ) {
+			return in_array( $billing, array( 'monthly', 'annual', 'lifetime' ), true )
+				&& ! empty( $module['pricing'][ $tier ][ $billing ] );
+		}
+
+		return in_array( $tier, array( 'personal', 'business', 'agency', 'unlimited' ), true )
+			&& in_array( $billing, array( 'annual', 'lifetime' ), true );
+	}
+
+	/**
 	 * Calculate dynamic pricing for a plugin or theme tier.
 	 *
 	 * @param string $slug
 	 * @param string $tier
 	 * @param string $billing
-	 * @return array
+	 * @return array|null Null when the module does not sell this tier on this billing cycle.
 	 */
 	public static function get_plugin_pricing( $slug, $tier = 'personal', $billing = 'annual' ) {
 		$module  = self::find_module( $slug );
 		$tier    = sanitize_key( $tier ?: 'personal' );
 		$billing = sanitize_key( $billing ?: 'annual' );
 
+		if ( ! self::is_plan_sold( $module, $tier, $billing ) ) {
+			return null;
+		}
+
 		// 1. Explicit module pricing matrix
-		if ( ! empty( $module['pricing'] ) && isset( $module['pricing'][ $tier ] ) ) {
-			$price = $module['pricing'][ $tier ][ $billing ] ?? ( $billing === 'lifetime' ? 169.00 : 79.00 );
+		if ( ! empty( $module['pricing'] ) ) {
+			$price = $module['pricing'][ $tier ][ $billing ];
 			$sites = $module['pricing'][ $tier ]['sites'] ?? 1;
 			$display_name = $module['name'] ?? 'Compass Product';
 
@@ -929,8 +954,8 @@ class Xophz_Compass_Modules_API {
 
 			// Compute pricing data and matrix
 			$pricing_data = self::get_plugin_pricing( $slug, 'personal', 'annual' );
-			$module['price']         = $pricing_data['price'];
-			$module['price_display'] = '$' . (int) $pricing_data['price'] . '/yr';
+			$module['price']         = $pricing_data['price'] ?? null;
+			$module['price_display'] = $pricing_data ? '$' . (int) $pricing_data['price'] . '/yr' : '';
 			$module['repo_url']      = 'https://github.com/HalloftheGods/' . $slug;
 			$module['github_repo']   = $slug;
 
@@ -945,22 +970,22 @@ class Xophz_Compass_Modules_API {
 				}
 			}
 
-			// Complete pricing tiers for frontend consumption
+			// Complete pricing tiers for frontend consumption; null means the plan is not sold
 			$module['pricing'] = array(
 				'personal' => array(
 					'sites'    => 1,
-					'annual'   => self::get_plugin_pricing( $slug, 'personal', 'annual' )['price'],
-					'lifetime' => self::get_plugin_pricing( $slug, 'personal', 'lifetime' )['price'],
+					'annual'   => self::get_plugin_pricing( $slug, 'personal', 'annual' )['price'] ?? null,
+					'lifetime' => self::get_plugin_pricing( $slug, 'personal', 'lifetime' )['price'] ?? null,
 				),
 				'business' => array(
 					'sites'    => 5,
-					'annual'   => self::get_plugin_pricing( $slug, 'business', 'annual' )['price'],
-					'lifetime' => self::get_plugin_pricing( $slug, 'business', 'lifetime' )['price'],
+					'annual'   => self::get_plugin_pricing( $slug, 'business', 'annual' )['price'] ?? null,
+					'lifetime' => self::get_plugin_pricing( $slug, 'business', 'lifetime' )['price'] ?? null,
 				),
 				'agency'   => array(
 					'sites'    => 0,
-					'annual'   => self::get_plugin_pricing( $slug, 'agency', 'annual' )['price'],
-					'lifetime' => self::get_plugin_pricing( $slug, 'agency', 'lifetime' )['price'],
+					'annual'   => self::get_plugin_pricing( $slug, 'agency', 'annual' )['price'] ?? null,
+					'lifetime' => self::get_plugin_pricing( $slug, 'agency', 'lifetime' )['price'] ?? null,
 				),
 			);
 		}

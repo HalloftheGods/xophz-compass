@@ -15,8 +15,12 @@ const INCLUDES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 
 const SCRIPT = `
   error_reporting(E_ALL & ~E_DEPRECATED);
-  define('ABSPATH', '/'); define('WPINC', 'wp-includes');
+  define('ABSPATH', '/'); define('WPINC', 'wp-includes'); define('WP_CONTENT_DIR', '/nonexistent');
   function apply_filters($hook, $value) { return $value; }
+  class WP_Error { public $error; public $status; function __construct($c, $m = '', $d = []) { $this->error = $c; $this->status = $d['status'] ?? null; } }
+  function esc_html($v) { return htmlspecialchars((string) $v); } function esc_attr($v) { return esc_html($v); } function esc_url($v) { return esc_html($v); }
+  function home_url($p = '') { return 'https://example.com' . $p; }
+  function add_query_arg($args, $url) { return $url . '?' . http_build_query($args); }
   function sanitize_key($v) { return preg_replace('/[^a-z0-9_\\-]/', '', strtolower((string) $v)); }
   require '${INCLUDES}/class-xophz-compass-modules-api.php';
   require '${INCLUDES}/class-xophz-compass.php';
@@ -58,4 +62,52 @@ test('the resolver leaves Stripe test mode to Bazaar, which checks who is asking
   const plan = resolve('card-vault/team-annual', { test: '1', return_url: 'http://localhost:3000/' });
   assert.equal('force_test' in plan, false);
   assert.equal(plan.metadata.env, 'production');
+});
+
+const REFUSED = { error: 'plan_not_sold', status: 404 };
+
+for (const [route, query] of [
+  ['card-vault/team', { billing: 'foo' }],
+  ['card-vault/node', { billing: 'foo' }],
+  ['card-vault/team', { billing: 'sites' }],
+  ['card-vault/team', { billing: 'trial_days' }],
+  ['card-vault/team-monthly', {}],
+  ['card-vault/node-lifetime', {}],
+  ['card-vault/personal', { tier: 'foo' }],
+  ['xophz-magic-hat/personal', { billing: 'monthly' }],
+]) {
+  test(`${route} ${JSON.stringify(query)} is not sold (#8149)`, () => {
+    assert.deepEqual(resolve(route, query), REFUSED);
+  });
+}
+
+test('every plan that is sold keeps its price (#8149)', () => {
+  const sold = {
+    'card-vault/single-annual': [99, 'year'],
+    'card-vault/single-lifetime': [249, ''],
+    'card-vault/team-annual': [249, 'year'],
+    'card-vault/team-lifetime': [599, ''],
+    'card-vault/node-monthly': [99, 'month'],
+    'card-vault/turnkey-monthly': [99, 'month'],
+    'card-vault/turnkey-annual': [999, 'year'],
+    'card-vault/annual': [99, 'year'],
+  };
+  for (const [route, terms] of Object.entries(sold)) {
+    const plan = resolve(route);
+    assert.deepEqual([plan.price, plan.interval], terms, route);
+  }
+});
+
+test('a module without its own price table sells annual and lifetime (#8149)', () => {
+  assert.equal(resolve('xophz-compass-diego-lawfirm/business/annual').interval, 'year');
+  assert.equal(resolve('xophz-compass-diego-lawfirm/business/lifetime').mode, 'payment');
+  assert.deepEqual(resolve('xophz-compass-diego-lawfirm/business/monthly'), REFUSED);
+});
+
+test('the tier picker marks a plan that is not sold instead of pricing it (#8149)', () => {
+  const run = spawnSync('php', ['-r', SCRIPT], { encoding: 'utf8', input: JSON.stringify([['card-vault'], {}]) });
+  assert.equal(run.status, 0, run.stderr);
+  const lifetime = run.stdout.match(/lifetime: \{\s*personal: (\S+),\s*business: (\S+),\s*agency: +(\S+),/);
+  assert.deepEqual(lifetime?.slice(1), ['249', '599', 'null']);
+  assert.doesNotMatch(run.stdout, /Warning|Notice/);
 });
