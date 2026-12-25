@@ -150,6 +150,8 @@ class Xophz_Compass_Stripe_API {
 			);
 		}
 
+		$session_args['line_items'] = array_merge( $session_args['line_items'], Xophz_Compass_Checkout_Catalog::setup_fee_line_items( $product ) );
+
 		if ( ! empty( $tier ) ) {
 			$session_args['metadata'] = array(
 				'tier' => $tier
@@ -179,6 +181,7 @@ class Xophz_Compass_Stripe_API {
 			'mode'              => $mode,
 			'amount'            => $price,
 			'interval'          => 'month',
+			'setup_fee'         => $product['setup_fee'],
 			'extra_submit_note' => $extra_note,
 		) );
 

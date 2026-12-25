@@ -72,6 +72,17 @@ for (const [name, handler] of Object.entries(HANDLERS)) {
     assert.match(sent.line_items[0].price_data.product_data.name, /PalladiumBOX/);
   });
 
+  test(`${name}: WhiteGLOVE adds the one-time $749 onboarding fee and says so`, opts, () => {
+    const { sent } = checkout(handler, { tier: 'silver', plan: 'whiteglove' });
+    assert.equal(sent.mode, 'subscription');
+    assert.equal(amount(sent), 39900);
+    assert.equal(Object.keys(sent.line_items).length, 2);
+    assert.equal(amount(sent, 1), 74900);
+    assert.equal(Number(sent.line_items[1].quantity), 1);
+    assert.equal(sent.line_items[1].price_data.recurring, undefined);
+    assert.match(sent.custom_text.submit.message, /749/);
+  });
+
   test(`${name}: DIY hosting under $99 bills every month`, opts, () => {
     const { sent } = checkout(handler, { tier: 'bronze', plan: 'diy', price: 34.99, license: 'Tesseract BronzeBOX - DIY Bare Hosting' });
     assert.equal(sent.mode, 'subscription');
@@ -101,13 +112,6 @@ for (const [name, handler] of Object.entries(HANDLERS)) {
     assert.equal(amount(sent), 9700);
   });
 }
-
-test('Event Horizon: WhiteGLOVE keeps the one-time $749 onboarding fee', { skip: !existsSync(HANDLERS['Event Horizon'][0]) }, () => {
-  const { sent } = checkout(HANDLERS['Event Horizon'], { tier: 'silver', plan: 'whiteglove' });
-  assert.equal(amount(sent), 39900);
-  assert.equal(amount(sent, 1), 74900);
-  assert.equal(sent.line_items[1].price_data.recurring, undefined);
-});
 
 test('YouMeOS shows the same hosting prices the server charges', { skip: !existsSync(HOSTING_TIERS) }, () => {
   const src = readFileSync(HOSTING_TIERS, 'utf8');

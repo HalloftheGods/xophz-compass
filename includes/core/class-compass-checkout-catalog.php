@@ -79,6 +79,30 @@ class Xophz_Compass_Checkout_Catalog {
 		return new WP_Error( 'unknown_product', 'This product is not available for checkout.', array( 'status' => 400 ) );
 	}
 
+	/**
+	 * Stripe line items for the one-time setup fee: one item, or none when the product has no fee.
+	 * With no `recurring` key, Stripe bills it once, on the first invoice of the subscription.
+	 *
+	 * @param array $product Product from resolve_request().
+	 * @return array Line items to append to the plan's own.
+	 */
+	public static function setup_fee_line_items( array $product ): array {
+		if ( $product['setup_fee'] <= 0 ) {
+			return array();
+		}
+
+		return array(
+			array(
+				'price_data' => array(
+					'currency'     => 'usd',
+					'product_data' => array( 'name' => 'White Glove Setup & Onboarding Fee' ),
+					'unit_amount'  => (int) round( $product['setup_fee'] * 100 ),
+				),
+				'quantity'   => 1,
+			),
+		);
+	}
+
 	private static function hosting_plan( string $tier, bool $is_diy ): array {
 		list( $name, $diy_price, $white_glove_price, $hours ) = self::HOSTING[ $tier ];
 

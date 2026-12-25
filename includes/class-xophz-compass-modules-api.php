@@ -266,6 +266,8 @@ class Xophz_Compass_Modules_API {
 			'cancel_url'            => $cancel_url,
 		);
 
+		$payload['line_items'] = array_merge( $payload['line_items'], Xophz_Compass_Checkout_Catalog::setup_fee_line_items( $product ) );
+
 		if ( $is_castle && $is_subscription ) {
 			$payload['subscription_data'] = array(
 				'metadata' => array(
@@ -275,9 +277,10 @@ class Xophz_Compass_Modules_API {
 		}
 
 		$payload = Xophz_Compass_Stripe_Compliance::apply_to_nested_body( $payload, array(
-			'mode'     => $mode,
-			'amount'   => $price,
-			'interval' => 'month',
+			'mode'      => $mode,
+			'amount'    => $price,
+			'interval'  => 'month',
+			'setup_fee' => $product['setup_fee'],
 		) );
 
 		// Make request to Stripe API

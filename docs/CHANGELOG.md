@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2026-12-25]
+
+### Fixed
+- **WhiteGLOVE checkout charges the advertised $749 setup fee (#8138)**: `POST /xophz/v1/stripe/checkout` (YouMeOS) and `Xophz_Compass_Stripe_API::create_checkout_session()` sent only the monthly plan to Stripe. Both now append `Xophz_Compass_Checkout_Catalog::setup_fee_line_items()`, a one-time line item, and the text above the pay button states the total due today. DIY plans and products sold by title have no fee. Event Horizon and Phone already charged it. Tests: `tests/checkout-catalog.test.mjs`.
+
 ## [2026-12-24]
 
 ### Security
